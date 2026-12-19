@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.ipynb_checkpoints/
+artifacts/
+*.faiss
+*.pt
+*.pth
+eval_queries.csv
+rag_eval_results.csv
+.DS_Store
+.env
