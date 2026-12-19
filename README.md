@@ -216,8 +216,8 @@ conversational-ai-for-misinformation-detection/
 
 ## Authors & Supervision
 
-- **Aadya** (`24UEC006`) &mdash; Department of Electronics and Communication Engineering, The LNM Institute of Information Technology (LNMIIT), Jaipur
-- **Sonali** (`24UEC248`) &mdash; Department of Electronics and Communication Engineering, The LNM Institute of Information Technology (LNMIIT), Jaipur
+- **Aadya**  &mdash; Department of Electronics and Communication Engineering, The LNM Institute of Information Technology (LNMIIT), Jaipur
+- **Sonali** &mdash; Department of Electronics and Communication Engineering, The LNM Institute of Information Technology (LNMIIT), Jaipur
 - **Advisor:** Dr. Malika Acharya, Assistant Professor, Department of Communication and Computer Engineering, LNMIIT, Jaipur
 
 ---
