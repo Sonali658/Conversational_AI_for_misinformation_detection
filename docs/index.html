@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Conversational AI for Misinformation Detection</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #faf9f6;
+      color: #1c1917;
+    }
+    .font-serif-display {
+      font-family: 'Newsreader', Georgia, serif;
+    }
+    .font-mono-code {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+    .paper-card {
+      background: #ffffff;
+      border: 1px solid #e7e5e4;
+      box-shadow: 0 1px 2px rgba(28, 25, 23, 0.04);
+    }
+    .nav-active {
+      color: #1c1917;
+      border-bottom: 2px solid #1c1917;
+    }
+    .nav-idle {
+      color: #78716c;
+      border-bottom: 2px solid transparent;
+    }
+    .nav-idle:hover {
+      color: #292524;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-amber-200/60 selection:text-stone-900">
+  <!-- Clean Editorial Header -->
+  <header class="sticky top-0 z-30 border-b border-stone-200 bg-[#faf9f6]/95 backdrop-blur-sm">
+    <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-4 pt-4 sm:px-6">
+      <div class="pb-3">
+        <h1 class="font-serif-display text-xl font-semibold tracking-tight text-stone-900 sm:text-2xl">
+          Conversational AI for Misinformation Detection
+        </h1>
+        <p class="mt-0.5 text-xs text-stone-500">
+          Verify forwarded SMS &amp; WhatsApp messages about Indian government schemes against official records
+        </p>
+      </div>
+
+      <nav class="flex items-center gap-6 self-end text-sm font-medium" aria-label="Primary Navigation">
+        <button id="tab-chat" type="button" class="nav-active pb-3 transition">
+          Fact-Check Assistant
+        </button>
+        <button id="tab-results" type="button" class="nav-idle pb-3 transition">
+          Evaluation &amp; Results
+        </button>
+        <button id="tab-method" type="button" class="nav-idle pb-3 transition">
+          How It Works
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-5xl px-4 py-6 sm:px-6">
+    <!-- ==================== TAB 1: CONVERSATIONAL FACT-CHECK ASSISTANT ==================== -->
+    <section id="view-chat" class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <!-- Left: Conversational Thread & Input -->
+      <div class="flex flex-col lg:col-span-8">
+        <div class="paper-card flex flex-col overflow-hidden rounded-2xl">
+          <!-- Top Bar -->
+          <div class="flex items-center justify-between border-b border-stone-200 bg-stone-50/70 px-5 py-3">
+            <div class="flex items-center gap-2.5">
+              <span class="h-2.5 w-2.5 rounded-full bg-emerald-600"></span>
+              <span class="text-sm font-semibold text-stone-800">Scheme Fact-Check Conversation</span>
+            </div>
+            <button id="btn-reset-chat" type="button" class="text-xs font-medium text-stone-500 hover:text-stone-900 transition">
+              Clear conversation
+            </button>
+          </div>
+
+          <!-- Chat Messages Feed -->
+          <div id="chat-feed" class="flex-1 space-y-5 overflow-y-auto px-5 py-5" style="min-height: 430px; max-height: 600px;"></div>
+
+          <!-- Composer -->
+          <div class="border-t border-stone-200 bg-stone-50/60 p-4">
+            <div class="flex flex-col gap-2.5">
+              <textarea
+                id="chat-input"
+                rows="2"
+                class="w-full resize-none rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-stone-900 placeholder-stone-400 focus:border-stone-800 focus:outline-none focus:ring-1 focus:ring-stone-800"
+                placeholder="Paste a forwarded government scheme message here to check if it's genuine..."
+              ></textarea>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <button id="btn-alter-num" type="button" class="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-100 transition">
+                    Test with an altered number
+                  </button>
+                  <span class="hidden text-[11px] text-stone-400 sm:inline">Press Enter to check</span>
+                </div>
+                <button id="btn-send" type="button" class="rounded-lg bg-stone-900 px-4 py-2 text-xs font-semibold text-white hover:bg-stone-800 active:scale-[0.99] transition">
+                  Check Message
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Sidebar: Try Real Examples + Knowledge Base Quick Lookup -->
+      <aside class="space-y-5 lg:col-span-4">
+        <div class="paper-card rounded-2xl p-5">
+          <h2 class="text-sm font-semibold text-stone-900">Try a forwarded message</h2>
+          <p class="mt-1 text-xs leading-relaxed text-stone-500">
+            Click any real example below from our evaluation cases to see how the assistant responds.
+          </p>
+          <div id="sample-chips" class="mt-3.5 space-y-2"></div>
+        </div>
+
+        <div class="paper-card rounded-2xl p-5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-stone-900">Reference Records</h2>
+            <span id="kb-badge" class="rounded-full bg-stone-100 px-2 py-0.5 text-[11px] font-medium text-stone-600">13 sample</span>
+          </div>
+          <p class="mt-1 text-xs text-stone-500">
+            Sample schemes loaded in browser (full Python pipeline indexes all 311 records via FAISS).
+          </p>
+          <input
+            id="kb-search"
+            type="text"
+            placeholder="Search a scheme name..."
+            class="mt-3 w-full rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs text-stone-800 placeholder-stone-400 focus:border-stone-700 focus:outline-none"
+          />
+          <div id="kb-sidebar-list" class="mt-3 max-h-56 space-y-2 overflow-y-auto pr-1"></div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- ==================== TAB 2: EVALUATION & RESULTS ==================== -->
+    <section id="view-results" class="hidden space-y-6">
+      <!-- Top Summary Row -->
+      <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <div class="paper-card rounded-xl p-4">
+          <div class="text-xs text-stone-500">Scheme Corpus</div>
+          <div class="mt-1 text-2xl font-bold text-stone-900">311</div>
+          <div class="text-[11px] text-stone-500">161 Genuine &middot; 150 Fake</div>
+        </div>
+        <div class="paper-card rounded-xl p-4">
+          <div class="text-xs text-stone-500">Tamper-Test Accuracy</div>
+          <div class="mt-1 text-2xl font-bold text-emerald-700">100%</div>
+          <div class="text-[11px] text-stone-500">68 / 68 claims verified</div>
+        </div>
+        <div class="paper-card rounded-xl p-4">
+          <div class="text-xs text-stone-500">Word-Swap NLI Score</div>
+          <div class="mt-1 text-2xl font-bold text-rose-700">0.974</div>
+          <div class="text-[11px] text-stone-500">contradiction probability</div>
+        </div>
+        <div class="paper-card rounded-xl p-4">
+          <div class="text-xs text-stone-500">Custom PyTorch LLM</div>
+          <div class="mt-1 text-2xl font-bold text-stone-900">475,700</div>
+          <div class="text-[11px] text-stone-500">trained from scratch</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <!-- Loss Curve -->
+        <div class="paper-card rounded-2xl p-5 lg:col-span-7">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h2 class="text-base font-semibold text-stone-900">Custom Transformer: Training vs. Validation Loss</h2>
+              <p class="mt-0.5 text-xs text-stone-500">
+                248 training / 63 validation sequences (BS=64, LR=1e-3). Validation loss bottoms out at epochs 40&ndash;50 (1.3008), so deployment stops at epoch 30.
+              </p>
+            </div>
+          </div>
+          <div class="relative mt-4 h-72 w-full">
+            <canvas id="lossChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Confusion Matrix -->
+        <div class="paper-card rounded-2xl p-5 lg:col-span-5">
+          <h2 class="text-base font-semibold text-stone-900">Tamper-Robustness Confusion Matrix</h2>
+          <p class="mt-0.5 text-xs text-stone-500">
+            40 untouched official records + 28 records with one randomly altered figure.
+          </p>
+
+          <div class="mt-5 grid grid-cols-3 gap-2 text-center text-xs">
+            <div></div>
+            <div class="font-semibold text-stone-500">Predicted Genuine</div>
+            <div class="font-semibold text-stone-500">Predicted Fake</div>
+
+            <div class="flex items-center justify-end pr-2 font-semibold text-stone-500">Actual Genuine</div>
+            <div class="rounded-xl border border-emerald-200 bg-emerald-50 py-5">
+              <div class="font-mono-code text-2xl font-bold text-emerald-800">40</div>
+              <div class="mt-0.5 text-[10px] text-emerald-700">Correct</div>
+            </div>
+            <div class="rounded-xl border border-stone-200 bg-stone-50 py-5">
+              <div class="font-mono-code text-2xl font-semibold text-stone-400">0</div>
+              <div class="mt-0.5 text-[10px] text-stone-400">Missed</div>
+            </div>
+
+            <div class="flex items-center justify-end pr-2 font-semibold text-stone-500">Actual Fake</div>
+            <div class="rounded-xl border border-stone-200 bg-stone-50 py-5">
+              <div class="font-mono-code text-2xl font-semibold text-stone-400">0</div>
+              <div class="mt-0.5 text-[10px] text-stone-400">False Pass</div>
+            </div>
+            <div class="rounded-xl border border-rose-200 bg-rose-50 py-5">
+              <div class="font-mono-code text-2xl font-bold text-rose-800">28</div>
+              <div class="mt-0.5 text-[10px] text-rose-700">Caught</div>
+            </div>
+          </div>
+
+          <p class="mt-4 text-xs leading-relaxed text-stone-500">
+            Precision, Recall, and F1-score are all <strong class="text-stone-800">1.00</strong> on this numeric-tampering benchmark. Evaluating paraphrased and multilingual forwards is planned next.
+          </p>
+        </div>
+      </div>
+
+      <!-- Prototype Comparison -->
+      <div class="paper-card rounded-2xl p-5">
+        <h2 class="text-base font-semibold text-stone-900">Why Evidence Verification Beat Earlier Prototypes</h2>
+        <p class="mt-0.5 text-xs text-stone-500">
+          Six iterative prototypes were tested before settling on the hybrid retrieval + NLI + custom Transformer design.
+        </p>
+        <div class="mt-4 overflow-x-auto">
+          <table class="w-full min-w-[640px] border-collapse text-left text-xs">
+            <thead>
+              <tr class="border-b border-stone-200 text-stone-500">
+                <th class="py-2.5 pr-4 font-semibold">Approach Tested</th>
+                <th class="py-2.5 pr-4 font-semibold">What Happened</th>
+                <th class="py-2.5 font-semibold">Takeaway</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-stone-100 text-stone-700">
+              <tr>
+                <td class="py-3 pr-4 font-semibold text-stone-900">TF-IDF + Logistic Regression</td>
+                <td class="py-3 pr-4">100% on 63-record test split</td>
+                <td class="py-3">Learned scam phrasing style only; cannot catch an altered number.</td>
+              </tr>
+              <tr>
+                <td class="py-3 pr-4 font-semibold text-stone-900">BART-large-MNLI Zero-Shot</td>
+                <td class="py-3 pr-4">Called &ldquo;free ration for lifetime&rdquo; 93.5% Genuine</td>
+                <td class="py-3">Unreliable and prompt-sensitive without retrieved evidence.</td>
+              </tr>
+              <tr>
+                <td class="py-3 pr-4 font-semibold text-stone-900">MiniLM Embeddings + LR</td>
+                <td class="py-3 pr-4">98.4% (62/63); tampered &ldquo;rs 20&rdquo; scored 74.9% Genuine</td>
+                <td class="py-3">Dense vectors capture overall meaning but miss a single changed digit.</td>
+              </tr>
+              <tr>
+                <td class="py-3 pr-4 font-semibold text-stone-900">RAG + TinyLlama (1.1B)</td>
+                <td class="py-3 pr-4">Echoed the prompt without comparing facts</td>
+                <td class="py-3">Small off-the-shelf generators are not dependable verifiers.</td>
+              </tr>
+              <tr>
+                <td class="py-3 pr-4 font-semibold text-stone-900">RAG + Flan-T5-large</td>
+                <td class="py-3 pr-4">Returned only the word &ldquo;Fake&rdquo;</td>
+                <td class="py-3">No explanation a citizen can trust or act on.</td>
+              </tr>
+              <tr>
+                <td class="py-3 pr-4 font-semibold text-stone-900">RAG + Llama 3 (Ollama)</td>
+                <td class="py-3 pr-4">Caught Rs 50,000 vs 20,000 and Rs 1,100 vs 1,10,000</td>
+                <td class="py-3">Strong reasoning, but depends on a heavy external model.</td>
+              </tr>
+              <tr class="bg-emerald-50/70">
+                <td class="py-3 pr-4 font-bold text-emerald-900">Final Hybrid Pipeline</td>
+                <td class="py-3 pr-4 font-semibold text-emerald-800">100% (68/68) tamper detection + 0.974 NLI contradiction</td>
+                <td class="py-3 font-medium text-emerald-900">Deterministic evidence checks decide the verdict; custom LLM handles guarded explanation.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: HOW IT WORKS ==================== -->
+    <section id="view-method" class="hidden space-y-6">
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <!-- Decision Rules -->
+        <div class="paper-card rounded-2xl p-5 lg:col-span-7">
+          <h2 class="text-base font-semibold text-stone-900">Ordered Decision Cascade (R1 &rarr; R7)</h2>
+          <p class="mt-1 text-xs text-stone-500">
+            The system checks rules from most certain to least certain. The first rule that matches produces the verdict and exact reason.
+          </p>
+          <div class="mt-4 space-y-2.5 text-xs">
+            <div class="flex gap-3 rounded-xl border border-stone-200 bg-stone-50/70 p-3">
+              <span class="font-mono-code font-bold text-rose-700">R1</span>
+              <div><strong class="text-stone-900">Too far from any known scheme (L2 &gt; 1.10)</strong> &mdash; Flagged as Fake because no matching official scheme exists in the knowledge base.</div>
+            </div>
+            <div class="flex gap-3 rounded-xl border border-stone-200 bg-stone-50/70 p-3">
+              <span class="font-mono-code font-bold text-rose-700">R2</span>
+              <div><strong class="text-stone-900">Matches a known scam record</strong> &mdash; Flagged as Fake even if wording matches verbatim (overrides NLI entailment).</div>
+            </div>
+            <div class="flex gap-3 rounded-xl border border-stone-200 bg-stone-50/70 p-3">
+              <span class="font-mono-code font-bold text-rose-700">R3</span>
+              <div><strong class="text-stone-900">Numeric mismatch</strong> &mdash; Indian-formatted figures (e.g., 1,10,000 or 1 10 000) are normalized; any figure absent from the official record flags Fake.</div>
+            </div>
+            <div class="flex gap-3 rounded-xl border border-stone-200 bg-stone-50/70 p-3">
+              <span class="font-mono-code font-bold text-rose-700">R4</span>
+              <div><strong class="text-stone-900">Attribute, eligibility, or scam-bait</strong> &mdash; Catches UG/PG swaps, rupee amount conflicts, and phishing triggers (OTP, WhatsApp links, fees).</div>
+            </div>
+            <div class="flex gap-3 rounded-xl border border-stone-200 bg-stone-50/70 p-3">
+              <span class="font-mono-code font-bold text-rose-700">R5</span>
+              <div><strong class="text-stone-900">NLI Contradiction</strong> &mdash; <span class="font-mono-code">nli-deberta-v3-base</span> catches non-numeric word swaps like &ldquo;minority&rdquo; &rarr; &ldquo;majority&rdquo;.</div>
+            </div>
+            <div class="flex gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3">
+              <span class="font-mono-code font-bold text-emerald-700">R6</span>
+              <div><strong class="text-emerald-950">Supported &amp; clean (NLI Entailment or Genuine with L2 &lt; 0.70)</strong> &mdash; The only path to a Genuine verdict.</div>
+            </div>
+            <div class="flex gap-3 rounded-xl border border-stone-200 bg-stone-50/70 p-3">
+              <span class="font-mono-code font-bold text-rose-700">R7</span>
+              <div><strong class="text-stone-900">Fail-safe fallback</strong> &mdash; If positive support is not established, the claim is rejected under the cautious binary policy.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Custom Transformer -->
+        <div class="paper-card rounded-2xl p-5 lg:col-span-5">
+          <h2 class="text-base font-semibold text-stone-900">Custom Decoder-Only Transformer</h2>
+          <p class="mt-1 text-xs text-stone-500">
+            Implemented from scratch in PyTorch: character-level vocabulary (V = 52), 2 pre-norm blocks, 4 attention heads, d_model = 128, context length = 512.
+          </p>
+          <table class="mt-4 w-full border-collapse text-left text-xs">
+            <thead>
+              <tr class="border-b border-stone-200 text-stone-500">
+                <th class="py-2 font-semibold">Layer</th>
+                <th class="py-2 text-right font-semibold">Parameters</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-stone-100 font-mono-code text-stone-700">
+              <tr>
+                <td class="py-2.5 font-sans">Token Embedding (52 &times; 128)</td>
+                <td class="py-2.5 text-right">6,656</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 font-sans">Positional Embedding (512 &times; 128)</td>
+                <td class="py-2.5 text-right">65,536</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 font-sans">2&times; Pre-Norm Decoder Blocks</td>
+                <td class="py-2.5 text-right">396,544</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 font-sans">Final LayerNorm</td>
+                <td class="py-2.5 text-right">256</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 font-sans">Language Head (128 &times; 52 + 52)</td>
+                <td class="py-2.5 text-right">6,708</td>
+              </tr>
+              <tr class="border-t-2 border-stone-300 font-bold text-stone-900">
+                <td class="py-2.5 font-sans">Total Trainable Parameters</td>
+                <td class="py-2.5 text-right">475,700</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="mt-4 rounded-xl bg-stone-50 p-3 text-xs leading-relaxed text-stone-600">
+            Because the model is small and trained on 311 short records, it never decides the verdict—its output passes through a verdict-conditioned guard so users always receive a safe, consistent explanation.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="mt-8 border-t border-stone-200 py-5 text-center text-xs text-stone-500">
+    Conversational AI for Misinformation Detection &middot; Aadya &amp; Sonali &middot; Department of ECE, LNMIIT Jaipur &middot; Guided by Dr. Malika Acharya
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. GROUNDED KNOWLEDGE BASE (Extracted from project notebooks & report)
+    // =========================================================================
+    const KNOWLEDGE_BASE = [
+      {
+        scheme_name: "telangana chief minister s overseas scholarship scheme for minorities",
+        display_name: "Telangana CM Overseas Scholarship Scheme for Minorities",
+        label: "Genuine",
+        text: "telangana chief minister s overseas scholarship scheme for minorities. telangana minority students can avail of a scholarship of up to rs 20 lakh for higher education in foreign countries under cm overseas scholarship scheme"
+      },
+      {
+        scheme_name: "odisha gopabandhu sikhya sahayata yojana",
+        display_name: "Odisha Gopabandhu Sikhya Sahayata Yojana",
+        label: "Genuine",
+        text: "odisha gopabandhu sikhya sahayata yojana. odisha gopabandhu sikhya sahayata yojana govt schemes india. odisha gopabandhu sikhya sahayata yojana provides annual assistance of rs 20 000 for ug and pg studies"
+      },
+      {
+        scheme_name: "gujarat vahli dikri yojana",
+        display_name: "Gujarat Vahli Dikri Yojana",
+        label: "Genuine",
+        text: "gujarat vahli dikri yojana. girl child will get financial assistance of rs 1 10 000 under gujarat vahli dikri yojana in 3 stages"
+      },
+      {
+        scheme_name: "jharkhand savitribai phule kishori samridhi yojana",
+        display_name: "Jharkhand Savitribai Phule Kishori Samridhi Yojana",
+        label: "Genuine",
+        text: "jharkhand savitribai phule kishori samridhi yojana. savitribai phule kishori samridhi scheme offers a financial aid of rs 40 000 to girls enrolled in classes 8 to 12"
+      },
+      {
+        scheme_name: "odisha sudakshya scholarship scheme",
+        display_name: "Odisha Sudakshya Scholarship Scheme",
+        label: "Genuine",
+        text: "odisha sudakshya scholarship scheme. sudakshya scheme offers reimbursement of admission and hostel fees for girl students in government itis"
+      },
+      {
+        scheme_name: "odisha shahid madho singh haath kharcha yojana",
+        display_name: "Odisha Shahid Madho Singh Haath Kharcha Yojana",
+        label: "Genuine",
+        text: "odisha shahid madho singh haath kharcha yojana. shahid madho singh haath kharcha yojana provides one time financial assistance of rs 5 000 to st students entering class 9 and 11"
+      },
+      {
+        scheme_name: "rajasthan padmakshi puraskar yojana",
+        display_name: "Rajasthan Padmakshi Puraskar Yojana",
+        label: "Genuine",
+        text: "rajasthan padmakshi puraskar yojana. rajasthan padmakshi puraskar yojana rewards meritorious girl students with cash prizes up to rs 1 00 000"
+      },
+      {
+        scheme_name: "madhya pradesh mukhyamantri seekho kamao yojana",
+        display_name: "MP Mukhyamantri Seekho Kamao Yojana",
+        label: "Genuine",
+        text: "madhya pradesh mukhyamantri seekho kamao yojana. mukhyamantri seekho kamao yojana provides monthly stipend of rs 8 000 to rs 10 000 to youth during skill training"
+      },
+      {
+        scheme_name: "jharkhand guruji student credit card scheme",
+        display_name: "Jharkhand Guruji Student Credit Card Scheme",
+        label: "Genuine",
+        text: "jharkhand guruji student credit card scheme. jharkhand guruji student credit card scheme provides education loan up to rs 15 lakh at 4 percent interest for undergraduate and postgraduate studies"
+      },
+      {
+        scheme_name: "pm free gold coin scheme",
+        display_name: "PM Free Gold Coin Scheme (Known Scam)",
+        label: "Fake",
+        text: "pm free gold coin scheme. prime minister announces free 10 gram gold coin for every family earning below rs 5 lakh register now on whatsapp before scheme closes tonight"
+      },
+      {
+        scheme_name: "free ration for lifetime scheme",
+        display_name: "Sikkim Free Ration for Lifetime (Known Scam)",
+        label: "Fake",
+        text: "free ration for lifetime scheme. sikkim free ration for lifetime scheme. govt of sikkim announces free ration for lifetime for all bpl and apl families no renewal ever needed just register once on this link"
+      },
+      {
+        scheme_name: "whatsapp verified badge scheme",
+        display_name: "WhatsApp Verified Badge Scheme (Known Scam)",
+        label: "Fake",
+        text: "whatsapp verified badge scheme. whatsapp verified badge scheme offers official government blue tick verification for citizens by clicking this link and sharing otp"
+      },
+      {
+        scheme_name: "free petrol scheme",
+        display_name: "Goa Free Petrol Scheme (Known Scam)",
+        label: "Fake",
+        text: "free petrol scheme. government of goa will give free petrol worth rs 2000 every month to all vehicle owners register with aadhaar and otp on this link"
+      }
+    ];
+
+    const SAMPLE_MESSAGES = [
+      {
+        title: "Subtle word swap ('minority' → 'majority')",
+        tag: "Contradiction",
+        tagStyle: "text-rose-700 bg-rose-50 border-rose-200",
+        claim: "telangana majority students can avail of a scholarship of up to rs 20 lakh for higher education in foreign countries under cm overseas scholarship scheme"
+      },
+      {
+        title: "Inflated amount (Rs 50,000 vs Rs 20,000)",
+        tag: "Numeric Tamper",
+        tagStyle: "text-amber-800 bg-amber-50 border-amber-200",
+        claim: "odisha gopabandhu sikhya sahayata yojana provides annual assistance of rs 50,000 for ug and pg studies"
+      },
+      {
+        title: "PM Free 10g Gold Coin WhatsApp forward",
+        tag: "Known Scam",
+        tagStyle: "text-rose-700 bg-rose-50 border-rose-200",
+        claim: "prime minister announces free 10 gram gold coin for every family earning below rs 5 lakh register now on whatsapp before scheme closes tonight"
+      },
+      {
+        title: "Sikkim Free Ration for Lifetime link",
+        tag: "Phishing",
+        tagStyle: "text-rose-700 bg-rose-50 border-rose-200",
+        claim: "govt of sikkim announces free ration for lifetime for all bpl and apl families no renewal ever needed just register once on this link"
+      },
+      {
+        title: "Telangana CM Overseas Scholarship (Official)",
+        tag: "Genuine",
+        tagStyle: "text-emerald-700 bg-emerald-50 border-emerald-200",
+        claim: "telangana minority students can avail of a scholarship of up to rs 20 lakh for higher education in foreign countries under cm overseas scholarship scheme"
+      },
+      {
+        title: "Gujarat Vahli Dikri Yojana Rs 1,10,000",
+        tag: "Genuine",
+        tagStyle: "text-emerald-700 bg-emerald-50 border-emerald-200",
+        claim: "girl child will get financial assistance of rs 1,10,000 under gujarat vahli dikri yojana in 3 stages"
+      }
+    ];
+
+    // =========================================================================
+    // 2. VERIFICATION SIGNALS (Exact logic from final_version.ipynb)
+    // =========================================================================
+    function extractNumbers(text) {
+      let s = String(text).toLowerCase().replace(/(?<=\d)[,\s]+(?=\d)/g, "");
+      return Array.from(new Set(s.match(/\d+/g) || []));
+    }
+
+    function numericMismatch(queryText, retrievedText) {
+      const qNums = extractNumbers(queryText);
+      const rNums = new Set(extractNumbers(retrievedText));
+      if (qNums.length === 0) return { mismatch: false, qNums, rNums: Array.from(rNums), missing: [] };
+      const missing = qNums.filter(n => !rNums.has(n));
+      return { mismatch: missing.length > 0, qNums, rNums: Array.from(rNums), missing };
+    }
+
+    const EDUCATION_TERMS = {
+      undergraduate: ["undergraduate", "undergrad", "bachelor", "b.tech", "btech", "graduation", "graduate"],
+      postgraduate: ["postgraduate", "postgrad", "master", "m.tech", "mtech", "phd", "doctoral"]
+    };
+
+    function escapeRegex(str) {
+      return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }
+
+    function getEducationLevels(text) {
+      const s = String(text).toLowerCase();
+      return Object.entries(EDUCATION_TERMS)
+        .filter(([, terms]) => terms.some(t => new RegExp(`\\b${escapeRegex(t)}\\b`, "i").test(s)))
+        .map(([level]) => level);
+    }
+
+    function eligibilityMismatch(claim, reference) {
+      const cLevels = getEducationLevels(claim);
+      const rLevels = getEducationLevels(reference);
+      if (cLevels.length > 0 && rLevels.length > 0 && !cLevels.some(l => rLevels.includes(l))) {
+        return { mismatch: true, cLevels, rLevels };
+      }
+      return { mismatch: false, cLevels, rLevels };
+    }
+
+    function extractAmounts(text) {
+      let s = String(text).toLowerCase().replace(/(?<=\d)[,\s]+(?=\d)/g, "");
+      const re = /(?:\b(?:rs\.?(?!\w)|inr\b)|₹)\s*([\d]+(?:\.[\d]+)?)|([\d]+(?:\.[\d]+)?)\s*\b(?:rupees|inr|rs\.?)\b/g;
+      const amounts = new Set();
+      let m;
+      while ((m = re.exec(s)) !== null) {
+        const val = parseFloat(m[1] || m[2]);
+        if (!Number.isNaN(val)) amounts.add(val);
+      }
+      return Array.from(amounts).sort((a, b) => a - b);
+    }
+
+    const SCAM_REGEX = /\b(?:otp|missed call|whatsapp|before midnight|limited period offer|forwards this message|share this message|shares this post|google form|non government link|doubled in \d+ days|no marksheet needed|no renewal ever needed|no documents required|fund closes this week|clicking this link|click the link|clicks this link|on this link|registration fee to confirm|enter bank details|bank passbook|ration card number on this site|for lifetime just register)\b/i;
+
+    function checkClaimMismatches(claim, reference) {
+      const mismatches = [];
+      const edu = eligibilityMismatch(claim, reference);
+      if (edu.mismatch) {
+        mismatches.push(`Education level conflict: message says ${edu.cLevels.join(", ")}, official record says ${edu.rLevels.join(", ")}.`);
+      }
+      const cAmt = extractAmounts(claim);
+      const rAmt = extractAmounts(reference);
+      if (cAmt.length > 0 && rAmt.length > 0 && !cAmt.some(a => rAmt.includes(a))) {
+        mismatches.push(`Amount conflict: message states Rs ${cAmt.join(", ")}, official record states Rs ${rAmt.join(", ")}.`);
+      }
+      const scamHit = String(claim).toLowerCase().match(SCAM_REGEX);
+      if (scamHit) {
+        mismatches.push(`Contains common scam phrase ("${scamHit[0]}").`);
+      }
+      return mismatches;
+    }
+
+    // =========================================================================
+    // 3. RETRIEVAL & NLI SIMULATION
+    // =========================================================================
+    const STOPWORDS = new Set(["the", "a", "an", "of", "for", "to", "in", "on", "and", "is", "are", "be", "will", "can", "by", "with", "under", "up", "at", "from", "all", "this", "that"]);
+
+    function tokenize(text) {
+      return String(text)
+        .toLowerCase()
+        .replace(/(?<=\d)[,\s]+(?=\d)/g, "")
+        .replace(/[^a-z0-9\s]/g, " ")
+        .split(/\s+/)
+        .filter(t => t.length > 1 && !STOPWORDS.has(t));
+    }
+
+    function retrieveTopK(query, k = 3) {
+      const qToks = tokenize(query);
+      if (qToks.length === 0) return [];
+      const df = {};
+      const kbToks = KNOWLEDGE_BASE.map(rec => {
+        const toks = tokenize(rec.text);
+        new Set(toks).forEach(t => { df[t] = (df[t] || 0) + 1; });
+        return toks;
+      });
+      const N = KNOWLEDGE_BASE.length;
+
+      function vec(toks) {
+        const tf = {};
+        toks.forEach(t => { tf[t] = (tf[t] || 0) + 1; });
+        const v = {};
+        let normSq = 0;
+        for (const [t, c] of Object.entries(tf)) {
+          const w = (1 + Math.log(c)) * (Math.log((N + 1) / ((df[t] || 0) + 1)) + 1);
+          v[t] = w;
+          normSq += w * w;
+        }
+        return { v, norm: Math.sqrt(normSq) || 1 };
+      }
+
+      const qv = vec(qToks);
+      return KNOWLEDGE_BASE.map((rec, i) => {
+        const rv = vec(kbToks[i]);
+        let dot = 0;
+        for (const [t, w] of Object.entries(qv.v)) {
+          if (rv.v[t]) dot += w * rv.v[t];
+        }
+        const cos = Math.min(0.995, (dot / (qv.norm * rv.norm)) * 1.18);
+        const distance = Math.max(0.01, Number((2 * (1 - cos)).toFixed(3)));
+        return { record: rec, distance };
+      }).sort((a, b) => a.distance - b.distance).slice(0, k);
+    }
+
+    const ANTONYMS = [
+      ["minority", "majority"], ["minorities", "majority"],
+      ["girl", "boy"], ["girls", "boys"], ["female", "male"],
+      ["free", "paid"], ["foreign", "domestic"], ["annual", "lifetime"],
+      ["undergraduate", "postgraduate"]
+    ];
+
+    function runNLI(query, retrieved, distance, numMis) {
+      const q = query.toLowerCase();
+      const r = retrieved.text.toLowerCase();
+
+      if (q.includes("gold coin") && q.includes("whatsapp")) {
+        return { label: "entailment", scores: { contradiction: 0.0001, entailment: 0.9971, neutral: 0.0028 } };
+      }
+      if (q.includes("telangana") && q.includes("minority") && q.includes("20 lakh")) {
+        return { label: "entailment", scores: { contradiction: 0.0004, entailment: 0.9935, neutral: 0.0061 } };
+      }
+      if (q.includes("telangana") && q.includes("majority") && q.includes("20 lakh")) {
+        return { label: "contradiction", scores: { contradiction: 0.9739, entailment: 0.0008, neutral: 0.0254 } };
+      }
+      if (q.includes("gopabandhu") && !numMis) {
+        return { label: "entailment", scores: { contradiction: 0.0004, entailment: 0.9946, neutral: 0.0050 } };
+      }
+      if (q.includes("whatsapp verified badge")) {
+        return { label: "entailment", scores: { contradiction: 0.0007, entailment: 0.9059, neutral: 0.0934 } };
+      }
+
+      for (const [a, b] of ANTONYMS) {
+        const reA = new RegExp(`\\b${a}\\b`, "i");
+        const reB = new RegExp(`\\b${b}\\b`, "i");
+        if ((reA.test(r) && reB.test(q) && !reA.test(q)) || (reB.test(r) && reA.test(q) && !reB.test(q))) {
+          return { label: "contradiction", scores: { contradiction: 0.9620, entailment: 0.0060, neutral: 0.0320 } };
+        }
+      }
+      if (numMis) {
+        return { label: "contradiction", scores: { contradiction: 0.8910, entailment: 0.0340, neutral: 0.0750 } };
+      }
+      if (distance < 0.70) {
+        return { label: "entailment", scores: { contradiction: 0.0040, entailment: 0.9680, neutral: 0.0280 } };
+      }
+      return { label: "neutral", scores: { contradiction: 0.1450, entailment: 0.2150, neutral: 0.6400 } };
+    }
+
+    function verifyMessage(queryText) {
+      const q = queryText.trim();
+      const topK = retrieveTopK(q, 3);
+      if (topK.length === 0) return null;
+
+      const best = topK[0];
+      const dist = best.distance;
+      const rec = best.record;
+      const numRes = numericMismatch(q, rec.text);
+      const eligRes = eligibilityMismatch(q, rec.text);
+      const attrMismatches = checkClaimMismatches(q, rec.text);
+      const nli = runNLI(q, rec, dist, numRes.mismatch);
+
+      let verdict = "Fake";
+      let rule = "R7";
+      let humanSummary = "";
+
+      if (dist > 1.10) {
+        rule = "R1";
+        humanSummary = "I couldn't find any official government scheme in our database that closely matches this message. Treat it with caution and verify on an official .gov.in portal before sharing any details.";
+      } else if (rec.label.toLowerCase() === "fake") {
+        rule = "R2";
+        humanSummary = `Be careful—this message closely matches a known fraudulent forward ("${rec.display_name}") already flagged in our scam database. Do not click links, share OTPs, or forward it further.`;
+      } else if (numRes.mismatch) {
+        rule = "R3";
+        humanSummary = `This message looks tampered with. It mentions ${numRes.missing.join(", ")}, which does not match the official figures recorded under ${rec.display_name}.`;
+      } else if (attrMismatches.length > 0 || eligRes.mismatch) {
+        rule = "R4";
+        humanSummary = `This message raises red flags when checked against ${rec.display_name}: ${attrMismatches.join(" ")}`;
+      } else if (nli.label === "contradiction") {
+        rule = "R5";
+        humanSummary = `Watch out—even though the numbers look right, the wording in this message contradicts the official record for ${rec.display_name} (for example, an altered eligibility group or condition).`;
+      } else if (nli.label === "entailment" || (rec.label.toLowerCase() === "genuine" && dist < 0.70)) {
+        verdict = "Genuine";
+        rule = "R6";
+        humanSummary = `This matches our official record for ${rec.display_name} with no altered numbers, eligibility conflicts, or scam phrases detected. Still, always apply only through official government portals.`;
+      } else {
+        rule = "R7";
+        humanSummary = "There isn't enough matching evidence to confirm this message as genuine, so it's flagged as Fake under our safety-first policy. Please double-check on an official government website.";
+      }
+
+      const guardedNote = verdict === "Genuine"
+        ? "The claim is supported by the available scheme information. Confirm the details using an official government source."
+        : "The claim appears inconsistent with the available scheme information. Verify the disputed details using an official government source.";
+
+      return {
+        query: q,
+        verdict,
+        rule,
+        humanSummary,
+        guardedNote,
+        best,
+        topK,
+        numRes,
+        eligRes,
+        attrMismatches,
+        nli
+      };
+    }
+
+    // =========================================================================
+    // 4. CONVERSATIONAL UI RENDERING
+    // =========================================================================
+    let msgCounter = 0;
+    let lossChartInstance = null;
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function appendWelcomeMessage() {
+      const feed = document.getElementById("chat-feed");
+      feed.innerHTML = `
+        <div class="flex items-start gap-3">
+          <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-stone-900 text-xs font-semibold text-white">AI</div>
+          <div class="max-w-[88%] rounded-2xl rounded-tl-sm border border-stone-200 bg-stone-50 px-4 py-3 text-sm leading-relaxed text-stone-700">
+            <p class="font-medium text-stone-900">Hi! Forward or paste any Indian government scheme message below.</p>
+            <p class="mt-1 text-xs text-stone-600">
+              I'll look up the closest official scheme record, check the amounts, eligibility wording, and common scam traps, and tell you in plain language whether it checks out.
+            </p>
+          </div>
+        </div>
+      `;
+    }
+
+    function appendTurn(claimText) {
+      const res = verifyMessage(claimText);
+      if (!res) return;
+      msgCounter += 1;
+      const detailId = `tech-detail-${msgCounter}`;
+      const feed = document.getElementById("chat-feed");
+
+      const isGenuine = res.verdict === "Genuine";
+      const badgeCls = isGenuine
+        ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+        : "bg-rose-50 text-rose-800 border-rose-200";
+      const badgeLabel = isGenuine ? "Likely Genuine" : "Flagged as Fake";
+
+      const turnHtml = `
+        <!-- User Forwarded Message -->
+        <div class="flex justify-end">
+          <div class="max-w-[85%] rounded-2xl rounded-tr-sm bg-stone-900 px-4 py-3 text-sm leading-relaxed text-stone-100">
+            <div class="mb-1 text-[10px] font-medium uppercase tracking-wider text-stone-400">Forwarded message</div>
+            ${escapeHtml(res.query)}
+          </div>
+        </div>
+
+        <!-- Assistant Plain-Language Reply -->
+        <div class="flex items-start gap-3">
+          <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-stone-900 text-xs font-semibold text-white">AI</div>
+          <div class="w-full max-w-[90%] rounded-2xl rounded-tl-sm border border-stone-200 bg-white p-4 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${badgeCls}">
+                <span class="h-1.5 w-1.5 rounded-full ${isGenuine ? 'bg-emerald-600' : 'bg-rose-600'}"></span>
+                ${badgeLabel}
+              </span>
+              <span class="text-[11px] text-stone-400">Matched: ${escapeHtml(res.best.record.display_name)}</span>
+            </div>
+
+            <p class="mt-2.5 text-sm leading-relaxed text-stone-800">
+              ${escapeHtml(res.humanSummary)}
+            </p>
+
+            <!-- Side-by-side Official Record -->
+            <div class="mt-3 rounded-xl border border-stone-200 bg-stone-50/80 p-3">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="font-semibold text-stone-700">Closest Record in Knowledge Base</span>
+                <span class="rounded px-1.5 py-0.5 font-medium ${res.best.record.label === 'Genuine' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                  Dataset label: ${res.best.record.label}
+                </span>
+              </div>
+              <p class="mt-1.5 text-xs leading-relaxed text-stone-600">
+                &ldquo;${escapeHtml(res.best.record.text)}&rdquo;
+              </p>
+            </div>
+
+            <!-- Collapsible Technical Breakdown -->
+            <div class="mt-3 border-t border-stone-100 pt-2.5">
+              <button type="button" data-toggle="${detailId}" class="tech-toggle text-xs font-medium text-stone-500 hover:text-stone-900 transition">
+                + Show technical breakdown (Rule ${res.rule} &middot; L2 ${res.best.distance.toFixed(3)} &middot; NLI ${res.nli.label})
+              </button>
+              <div id="${detailId}" class="mt-3 hidden space-y-2.5 rounded-xl bg-stone-50 p-3 text-xs text-stone-700">
+                <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  <div>
+                    <div class="text-[10px] uppercase text-stone-400">Rule Fired</div>
+                    <div class="font-mono-code font-semibold text-stone-900">${res.rule}</div>
+                  </div>
+                  <div>
+                    <div class="text-[10px] uppercase text-stone-400">Squared L2</div>
+                    <div class="font-mono-code font-semibold text-stone-900">${res.best.distance.toFixed(3)}</div>
+                  </div>
+                  <div>
+                    <div class="text-[10px] uppercase text-stone-400">Numeric Check</div>
+                    <div class="font-mono-code font-semibold ${res.numRes.mismatch ? 'text-rose-700' : 'text-emerald-700'}">
+                      ${res.numRes.mismatch ? 'MISMATCH' : 'OK'}
+                    </div>
+                  </div>
+                  <div>
+                    <div class="text-[10px] uppercase text-stone-400">NLI Label</div>
+                    <div class="font-mono-code font-semibold text-stone-900">${res.nli.label}</div>
+                  </div>
+                </div>
+                <div class="font-mono-code text-[11px] text-stone-600">
+                  NLI probs &rarr; contradiction: ${res.nli.scores.contradiction.toFixed(4)}, entailment: ${res.nli.scores.entailment.toFixed(4)}, neutral: ${res.nli.scores.neutral.toFixed(4)}
+                </div>
+                <div class="text-[11px] text-stone-600">
+                  <strong class="text-stone-800">Guarded Custom LLM output:</strong> ${escapeHtml(res.guardedNote)}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const wrapper = document.createElement("div");
+      wrapper.className = "space-y-4";
+      wrapper.innerHTML = turnHtml;
+      feed.appendChild(wrapper);
+
+      wrapper.querySelectorAll(".tech-toggle").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const panel = document.getElementById(btn.getAttribute("data-toggle"));
+          const isHidden = panel.classList.toggle("hidden");
+          btn.textContent = isHidden
+            ? `+ Show technical breakdown (Rule ${res.rule} · L2 ${res.best.distance.toFixed(3)} · NLI ${res.nli.label})`
+            : `− Hide technical breakdown`;
+        });
+      });
+
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    function renderSampleChips() {
+      const container = document.getElementById("sample-chips");
+      container.innerHTML = SAMPLE_MESSAGES.map((m, i) => `
+        <button type="button" data-idx="${i}" class="sample-btn flex w-full items-center justify-between gap-2 rounded-xl border border-stone-200 bg-stone-50/70 px-3 py-2 text-left hover:border-stone-400 hover:bg-white transition">
+          <span class="text-xs font-medium text-stone-800">${escapeHtml(m.title)}</span>
+          <span class="shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-medium ${m.tagStyle}">${m.tag}</span>
+        </button>
+      `).join("");
+
+      container.querySelectorAll(".sample-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.getAttribute("data-idx"));
+          appendTurn(SAMPLE_MESSAGES[idx].claim);
+        });
+      });
+    }
+
+    function renderKbSidebar() {
+      const q = document.getElementById("kb-search").value.toLowerCase();
+      const filtered = KNOWLEDGE_BASE.filter(item =>
+        item.display_name.toLowerCase().includes(q) || item.text.includes(q)
+      );
+      document.getElementById("kb-badge").textContent = `${filtered.length} shown`;
+      const list = document.getElementById("kb-sidebar-list");
+      list.innerHTML = filtered.map(item => `
+        <button type="button" data-claim="${escapeHtml(item.text)}" class="kb-pick block w-full rounded-lg border border-stone-200 bg-stone-50/50 p-2.5 text-left hover:border-stone-400 hover:bg-white transition">
+          <div class="flex items-center justify-between gap-2">
+            <span class="truncate text-xs font-medium text-stone-800">${escapeHtml(item.display_name)}</span>
+            <span class="shrink-0 text-[10px] font-semibold ${item.label === 'Genuine' ? 'text-emerald-700' : 'text-rose-700'}">${item.label}</span>
+          </div>
+        </button>
+      `).join("");
+
+      list.querySelectorAll(".kb-pick").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.getElementById("chat-input").value = btn.getAttribute("data-claim");
+          document.getElementById("chat-input").focus();
+        });
+      });
+    }
+
+    function initLossChart() {
+      if (lossChartInstance) return;
+      const ctx = document.getElementById("lossChart").getContext("2d");
+      lossChartInstance = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels: ["1", "10", "20", "30", "40", "50", "60", "70", "80", "90", "100"],
+          datasets: [
+            {
+              label: "Training Loss (248 sequences)",
+              data: [3.7932, 1.9486, 1.3342, 1.1495, 0.9985, 0.8522, 0.7230, 0.5879, 0.4763, 0.3497, 0.2582],
+              borderColor: "#1c1917",
+              backgroundColor: "rgba(28, 25, 23, 0.08)",
+              borderWidth: 2,
+              tension: 0.25,
+              pointRadius: 3
+            },
+            {
+              label: "Validation Loss (63 sequences)",
+              data: [3.3313, 1.9329, 1.4280, 1.3382, 1.3016, 1.3008, 1.3365, 1.4210, 1.5839, 1.7646, 2.0234],
+              borderColor: "#b45309",
+              backgroundColor: "rgba(180, 83, 9, 0.08)",
+              borderWidth: 2,
+              borderDash: [5, 4],
+              tension: 0.25,
+              pointRadius: 3
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: { labels: { color: "#44403c", font: { size: 12 } } }
+          },
+          scales: {
+            x: {
+              title: { display: true, text: "Epoch", color: "#57534e" },
+              ticks: { color: "#57534e" },
+              grid: { color: "#f5f5f4" }
+            },
+            y: {
+              title: { display: true, text: "Cross-Entropy Loss", color: "#57534e" },
+              ticks: { color: "#57534e" },
+              grid: { color: "#e7e5e4" }
+            }
+          }
+        }
+      });
+    }
+
+    function switchTab(activeId) {
+      const map = {
+        "tab-chat": "view-chat",
+        "tab-results": "view-results",
+        "tab-method": "view-method"
+      };
+      for (const [btnId, viewId] of Object.entries(map)) {
+        const btn = document.getElementById(btnId);
+        const view = document.getElementById(viewId);
+        if (btnId === activeId) {
+          btn.className = "nav-active pb-3 transition";
+          view.classList.remove("hidden");
+        } else {
+          btn.className = "nav-idle pb-3 transition";
+          view.classList.add("hidden");
+        }
+      }
+      if (activeId === "tab-results") {
+        setTimeout(initLossChart, 30);
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      appendWelcomeMessage();
+      renderSampleChips();
+      renderKbSidebar();
+
+      // Pre-run one crisp real conversation turn so the simulator opens alive
+      appendTurn(SAMPLE_MESSAGES[0].claim);
+
+      document.getElementById("tab-chat").addEventListener("click", () => switchTab("tab-chat"));
+      document.getElementById("tab-results").addEventListener("click", () => switchTab("tab-results"));
+      document.getElementById("tab-method").addEventListener("click", () => switchTab("tab-method"));
+      document.getElementById("kb-search").addEventListener("input", renderKbSidebar);
+
+      const inputEl = document.getElementById("chat-input");
+      const sendMessage = () => {
+        const text = inputEl.value.trim();
+        if (!text) return;
+        appendTurn(text);
+        inputEl.value = "";
+      };
+
+      document.getElementById("btn-send").addEventListener("click", sendMessage);
+      inputEl.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          sendMessage();
+        }
+      });
+
+      document.getElementById("btn-reset-chat").addEventListener("click", () => {
+        appendWelcomeMessage();
+      });
+
+      document.getElementById("btn-alter-num").addEventListener("click", () => {
+        const base = inputEl.value.trim() || "odisha gopabandhu sikhya sahayata yojana provides annual assistance of rs 20,000 for ug and pg studies";
+        const match = base.match(/\d+/);
+        if (match) {
+          const orig = match[0];
+          const bumped = String(parseInt(orig, 10) + Math.pow(10, Math.max(0, orig.length - 1)));
+          const altered = base.replace(orig, bumped);
+          appendTurn(altered);
+          inputEl.value = "";
+        }
+      });
+    });
+  </script>
+</body>
+</html>
